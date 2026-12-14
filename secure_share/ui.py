@@ -56,7 +56,7 @@ def restyle(widget, name, value):
 
 def notice(widget, text, tone='info'):
     restyle(widget, 'notice', tone)
-    widget.setMargin(9)
+    widget.setMargin(0)
     widget.setText(text)
     widget.setVisible(bool(text))
 
@@ -64,7 +64,7 @@ def notice(widget, text, tone='info'):
 def card(title, description=''):
     widget = QFrame(objectName='card')
     layout = QVBoxLayout(widget)
-    layout.setContentsMargins(21, 17, 21, 19)
+    layout.setContentsMargins(0, 10, 0, 8)
     layout.setSpacing(11)
     layout.addWidget(label(title, 'section'))
     if description:
@@ -111,11 +111,8 @@ def brand_mark():
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor('#3469d4'))
-    painter.drawRoundedRect(0, 0, 42, 42, 11, 11)
     painter.setBrush(Qt.BrushStyle.NoBrush)
-    pen = QPen(QColor('#ffffff'), 1.8)
+    pen = QPen(QColor('#272b30'), 2)
     pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     pen.setCapStyle(Qt.PenCapStyle.RoundCap)
     painter.setPen(pen)
@@ -136,15 +133,16 @@ class FilePicker(QFrame):
         self.path = None
         self.setAcceptDrops(True)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(13, 12, 13, 12)
+        layout.setContentsMargins(0, 3, 0, 3)
+        layout.addWidget(button('Browse', self.browse))
+        layout.setSpacing(12)
         description = QVBoxLayout()
         description.setSpacing(3)
-        self.name = label('Drop an encrypted package' if package else 'Drop a file here', 'field', True)
+        self.name = label('No package selected' if package else 'No file selected', 'field', True)
         self.detail = label('.sfs transfer package' if package else 'Up to 25 MiB · any file type', 'muted')
         description.addWidget(self.name)
         description.addWidget(self.detail)
         layout.addLayout(description, 1)
-        layout.addWidget(button('Browse', self.browse))
 
     def browse(self):
         filters = 'Secure Share package (*.sfs);;All files (*)' if self.package else 'All files (*)'
@@ -191,7 +189,7 @@ class Results(QFrame):
     def __init__(self, show_empty_hashes=True):
         super().__init__(objectName='card')
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 15, 18, 16)
+        layout.setContentsMargins(0, 10, 0, 8)
         layout.setSpacing(7)
         layout.addWidget(label('Verification results', 'section'))
         self.rows = []
@@ -255,7 +253,7 @@ class Window(QMainWindow):
         frame.setContentsMargins(0, 0, 0, 0)
         frame.setSpacing(0)
         sidebar = QWidget(objectName='sidebar')
-        sidebar.setFixedWidth(228)
+        sidebar.setFixedWidth(244)
         frame.addWidget(sidebar)
         sidebar_layout = QVBoxLayout(sidebar)
         sidebar_layout.setContentsMargins(15, 24, 15, 20)
@@ -278,23 +276,14 @@ class Window(QMainWindow):
         main = QVBoxLayout(workspace)
         main.setContentsMargins(0, 0, 0, 0)
         main.setSpacing(0)
-        header = QWidget(objectName='topbar')
-        header.setFixedHeight(53)
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(28, 0, 28, 0)
-        self.breadcrumb = label('', 'breadcrumb')
-        header_layout.addWidget(self.breadcrumb)
-        header_layout.addStretch()
-        header_layout.addWidget(label('Offline workspace', 'tag'), alignment=Qt.AlignmentFlag.AlignVCenter)
-        main.addWidget(header)
         self.stack = QStackedWidget()
         main.addWidget(self.stack, 1)
         group = QButtonGroup(self)
 
         for section, pages in (
-            ('TRANSFERS', [('Send', self._make_send), ('Receive', self._make_receive),
+            ('Workspace', [('Send', self._make_send), ('Receive', self._make_receive),
                            ('Identities', self._make_identities), ('Audit', self._make_audit)]),
-            ('LEARNING', [('Cryptography Lab', self._make_lab)]),
+            ('Tools', [('Cryptography Lab', self._make_lab)]),
         ):
             sidebar_layout.addWidget(label(section, 'sidebarSection'))
             for name, build in pages:
@@ -320,14 +309,13 @@ class Window(QMainWindow):
     def show_page(self, name, index):
         self.stack.setCurrentIndex(index)
         self.nav[name].setChecked(True)
-        self.breadcrumb.setText(f'Workspace  /  {name}')
         if name == 'Audit':
             self.refresh_audit(False)
 
     def _page(self, title, description):
         page = QWidget(objectName='page')
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(28, 21, 28, 22)
+        layout.setContentsMargins(32, 30, 32, 24)
         layout.setSpacing(15)
         heading = QVBoxLayout()
         heading.setSpacing(4)
@@ -340,8 +328,13 @@ class Window(QMainWindow):
         page, layout = self._page('Send an encrypted file',
                                  'Create a signed transfer package that only the selected recipient can open.')
         columns = QHBoxLayout()
-        columns.setSpacing(16)
+        columns.setSpacing(36)
         form, fields = card('Transfer details')
+        form.setMaximumWidth(620)
+        self.send_file = FilePicker()
+        self.send_file.changed.connect(lambda _: self._reset_send())
+        form_field(fields, 'File to send', self.send_file)
+        self.send_file.layout().addWidget(button('Use sample file', lambda: self.send_file.set_path(SAMPLE)))
         profiles = QHBoxLayout()
         self.sender_list, self.recipient_list = Selector(), Selector()
         for title, widget in (('Sender', self.sender_list), ('Recipient', self.recipient_list)):
@@ -352,11 +345,6 @@ class Window(QMainWindow):
         fields.addLayout(profiles)
         self.sender_pw = password_field()
         form_field(fields, 'Sender passphrase', self.sender_pw)
-        self.send_file = FilePicker()
-        self.send_file.changed.connect(lambda _: self._reset_send())
-        form_field(fields, 'File to send', self.send_file)
-        fields.addWidget(button('Use sample file', lambda: self.send_file.set_path(SAMPLE)),
-                         alignment=Qt.AlignmentFlag.AlignLeft)
         self.cipher = Selector()
         self.cipher.addItems(CIPHERS)
         self.cipher.currentTextChanged.connect(self._reset_send)
@@ -364,17 +352,13 @@ class Window(QMainWindow):
         self.send_notice = label(wrap=True)
         self.send_notice.hide()
         fields.addWidget(self.send_notice)
-        fields.addWidget(button('Encrypt and export package', self.choose_export, 'primary'))
+        fields.addWidget(button('Encrypt and export package', self.choose_export, 'primary'),
+                         alignment=Qt.AlignmentFlag.AlignLeft)
         columns.addWidget(form, 6)
 
-        aside, explanation = card('Package details', 'Review what protects this transfer.')
-        for title, body in (
-            ('File protection', 'Authenticated encryption protects the file and detects ciphertext changes.'),
-            ('Recipient key', 'RSA-OAEP wraps the file key using the recipient’s certified public key.'),
-            ('Sender signature', 'RSA-PSS binds the file digest to the sender and this transfer.'),
-        ):
-            explanation.addWidget(label(title, 'field'))
-            explanation.addWidget(label(body, 'muted', True))
+        aside, explanation = card('Exported package')
+        self.package_summary = aside
+        aside.hide()
         self.send_export = label('No package exported yet.', 'muted', True)
         explanation.addWidget(self.send_export)
         self.sent_hash = output_line('Original file SHA-256')
@@ -385,11 +369,13 @@ class Window(QMainWindow):
         explanation.addWidget(self.copy_send_hash, alignment=Qt.AlignmentFlag.AlignLeft)
         explanation.addStretch()
         columns.addWidget(aside, 4)
+        columns.addStretch(1)
         layout.addLayout(columns)
         layout.addStretch()
         return page
 
     def _reset_send(self):
+        self.package_summary.hide()
         self.sent_hash.clear()
         self.sent_hash.setToolTip('')
         self.copy_send_hash.setEnabled(False)
@@ -428,6 +414,7 @@ class Window(QMainWindow):
         except ERRORS as error:
             notice(self.send_notice, str(error), 'bad')
             return False
+        self.package_summary.show()
         file_hash = digest(data)
         self.sent_hash.setText(f'{file_hash[:16]}…{file_hash[-12:]}')
         self.sent_hash.setToolTip(file_hash)
@@ -441,7 +428,7 @@ class Window(QMainWindow):
         page, layout = self._page('Receive and verify a file',
                                  'Unlock the package, verify the sender, and compare the file digests before saving.')
         columns = QHBoxLayout()
-        columns.setSpacing(16)
+        columns.setSpacing(36)
         form, fields = card('Open transfer')
         self.receive_profile = Selector()
         form_field(fields, 'Recipient profile', self.receive_profile)
@@ -518,7 +505,7 @@ class Window(QMainWindow):
         page, layout = self._page('Identities and certificates',
                                  'Manage registered profiles and inspect the public keys trusted by this workspace.')
         columns = QHBoxLayout()
-        columns.setSpacing(16)
+        columns.setSpacing(36)
         inspector, inspect_layout = card('Certificate inspector')
         self.identity_list = Selector()
         form_field(inspect_layout, 'Profile', self.identity_list)
@@ -582,7 +569,7 @@ class Window(QMainWindow):
             field.setCursorPosition(0)
         try:
             verify_certificate(cert, self.store.root, identity.id, 'sign' if signing else 'wrap')
-            notice(self.cert_status, 'Trusted certificate · identity, validity, and key usage verified.', 'good')
+            notice(self.cert_status, 'Certificate verified', 'good')
         except ShareError as error:
             notice(self.cert_status, str(error), 'bad')
 
