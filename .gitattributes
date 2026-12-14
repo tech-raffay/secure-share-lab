@@ -1,0 +1,4 @@
+*.pdf binary
+*.png binary
+*.cmd text eol=crlf
+samples/transfer-brief.txt text eol=lf

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.sfs
+*.sqlite3*
+/Secure Share Lab - Submission.zip

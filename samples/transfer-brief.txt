@@ -1,0 +1,9 @@
+INFORMATION SECURITY LAB
+Secure File Sharing and Digital Authentication System
+
+From: Alice Khan
+To: Bilal Ahmed
+
+This sample is used to verify that the decrypted file matches the original
+byte for byte. The receiver should also see a trusted sender certificate,
+a valid digital signature, and a matching SHA-256 digest.
