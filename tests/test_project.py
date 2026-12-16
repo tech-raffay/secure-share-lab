@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QPushButton
 
 from secure_share import lab
 from secure_share.security import (
-    ALICE, BILAL, CHECKS, CIPHERS, DEMO_PASSWORD, FAIL, PASS, SKIP, ShareError,
+    RAFFAY, BILAL, CHECKS, CIPHERS, DEMO_PASSWORD, FAIL, PASS, SKIP, ShareError,
     demo_failure, digest, receive, seal, verify_certificate,
 )
 from secure_share.store import Store, validate_chain
@@ -27,11 +27,11 @@ class ProjectTests(TestCase):
         cls.directory = Path(directory.name)
         cls.store = Store(cls.directory)
         profiles = {profile.name: profile for profile in cls.store.identities()}
-        cls.alice, cls.bilal = profiles[ALICE], profiles[BILAL]
+        cls.raffay, cls.bilal = profiles[RAFFAY], profiles[BILAL]
         cls.sample = SAMPLE.read_bytes()
 
     def seal(self, cipher='AES-GCM', data=None):
-        return seal(self.sample if data is None else data, SAMPLE.name, self.alice, self.bilal,
+        return seal(self.sample if data is None else data, SAMPLE.name, self.raffay, self.bilal,
                     self.store.root, DEMO_PASSWORD, cipher)
 
     def receive(self, package, user=None, password=DEMO_PASSWORD):
@@ -62,7 +62,7 @@ class ProjectTests(TestCase):
                  'Untrusted certificate': 0, 'Certificate identity mismatch': 0, 'Hash mismatch': 4}
         for case, failure in cases.items():
             with self.subTest(case=case):
-                result = demo_failure(case, self.sample, self.alice, self.bilal, self.store.root)
+                result = demo_failure(case, self.sample, self.raffay, self.bilal, self.store.root)
                 self.assertFalse(result.verified)
                 self.assertIsNone(result.data)
                 self.assertEqual([check.status for check in result.checks],
@@ -72,9 +72,30 @@ class ProjectTests(TestCase):
                 if case == 'Certificate identity mismatch':
                     self.assertIn('identity', result.checks[0].detail)
 
+    def test_demo_sender_rename_preserves_keys_and_old_packages(self):
+        with TemporaryDirectory() as directory:
+            with patch('secure_share.store.RAFFAY', 'Alice Khan'):
+                original = Store(directory)
+            profiles = {profile.name: profile for profile in original.identities()}
+            old_sender, receiver = profiles['Alice Khan'], profiles[BILAL]
+            old_package = seal(self.sample, SAMPLE.name, old_sender, receiver, original.root,
+                               DEMO_PASSWORD, 'AES-GCM')
+            original.record(receive(old_package, receiver, original.root, DEMO_PASSWORD), receiver)
+
+            updated = Store(directory)
+            sender = next(profile for profile in updated.identities() if profile.name == RAFFAY)
+            self.assertEqual(sender.id, old_sender.id)
+            self.assertEqual(sender.signing_key, old_sender.signing_key)
+            self.assertEqual(sender.wrapping_key, old_sender.wrapping_key)
+            self.assertTrue(receive(old_package, receiver, updated.root, DEMO_PASSWORD).verified)
+            new_package = seal(self.sample, SAMPLE.name, sender, receiver, updated.root,
+                               DEMO_PASSWORD, 'AES-GCM')
+            self.assertEqual(receive(new_package, receiver, updated.root, DEMO_PASSWORD).sender, RAFFAY)
+            self.assertTrue(validate_chain(updated.blocks()).valid)
+
     def test_wrong_profile_and_passphrase(self):
         package = self.seal()
-        for result in (self.receive(package, self.alice), self.receive(package, password='incorrect')):
+        for result in (self.receive(package, self.raffay), self.receive(package, password='incorrect')):
             self.assertIsNone(result.data)
             self.assertEqual(result.checks[1].status, FAIL)
 
@@ -85,16 +106,16 @@ class ProjectTests(TestCase):
                     self.receive(package)
 
     def test_certificate_identity_and_purpose_checks(self):
-        certificate = x509.load_pem_x509_certificate(self.alice.signing_cert)
-        verify_certificate(certificate, self.store.root, self.alice.id, 'sign')
+        certificate = x509.load_pem_x509_certificate(self.raffay.signing_cert)
+        verify_certificate(certificate, self.store.root, self.raffay.id, 'sign')
         with self.assertRaisesRegex(ShareError, 'identity'):
             verify_certificate(certificate, self.store.root, self.bilal.id, 'sign')
         with self.assertRaisesRegex(ShareError, 'key usage'):
-            verify_certificate(certificate, self.store.root, self.alice.id, 'wrap')
+            verify_certificate(certificate, self.store.root, self.raffay.id, 'wrap')
         after_expiry = certificate.not_valid_after_utc + timedelta(seconds=1)
         with patch('secure_share.security.utc_now', return_value=after_expiry):
             with self.assertRaisesRegex(ShareError, 'validity period'):
-                verify_certificate(certificate, self.store.root, self.alice.id, 'sign')
+                verify_certificate(certificate, self.store.root, self.raffay.id, 'sign')
 
     def test_registration_persists_and_private_key_is_encrypted(self):
         profile = self.store.register('Sana Ali', 'Sana-lab-2026')

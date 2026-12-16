@@ -5,6 +5,7 @@ test_authenticated_round_trip_for_both_ciphers (test_project.ProjectTests.test_a
 test_certificate_identity_and_purpose_checks (test_project.ProjectTests.test_certificate_identity_and_purpose_checks) ... ok
 test_classical_ecc_and_math (test_project.ProjectTests.test_classical_ecc_and_math) ... ok
 test_classroom_failures_block_plaintext (test_project.ProjectTests.test_classroom_failures_block_plaintext) ... ok
+test_demo_sender_rename_preserves_keys_and_old_packages (test_project.ProjectTests.test_demo_sender_rename_preserves_keys_and_old_packages) ... ok
 test_desktop_buttons_export_verify_save_and_block (test_project.ProjectTests.test_desktop_buttons_export_verify_save_and_block) ... ok
 test_empty_and_binary_files (test_project.ProjectTests.test_empty_and_binary_files) ... ok
 test_malformed_package_rejected (test_project.ProjectTests.test_malformed_package_rejected) ... ok
@@ -12,6 +13,6 @@ test_registration_persists_and_private_key_is_encrypted (test_project.ProjectTes
 test_wrong_profile_and_passphrase (test_project.ProjectTests.test_wrong_profile_and_passphrase) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 2.361s
+Ran 11 tests in 5.330s
 
 OK

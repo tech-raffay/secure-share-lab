@@ -1,6 +1,6 @@
 # Sample-file demonstration results
 
-The desktop demonstration exchanged [transfer-brief.txt](../samples/transfer-brief.txt), a 321-byte file, between Alice Khan and Bilal Ahmed. Both recovered files matched the input byte for byte. The original and recovered SHA-256 digest was `93311a3c9a4821239507a3244f4f0ce665b80f2e0ea22473dab62d39af1e8fba`.
+The desktop demonstration exchanged [transfer-brief.txt](../samples/transfer-brief.txt), a 326-byte file, between Muhammad Raffay and Bilal Ahmed. Both recovered files matched the input byte for byte. The original and recovered SHA-256 digest was `ebac10b881c7094ea05a5dfc8c7dfd2c8bdcf83e5e9b845b2ddc7ac88b88d328`.
 
 | Case | Observed result | Evidence |
 |---|---|---|

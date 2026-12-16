@@ -16,13 +16,27 @@ The app runs offline after installation. The default workspace is `%LOCALAPPDATA
 
 ## Five-minute viva walkthrough
 
-1. Open **Send**. Choose Alice Khan as sender and Bilal Ahmed as recipient. Enter `classroom-demo`, use the sample file, choose **AES-GCM**, and export an `.sfs` package.
-2. Open **Receive**. Select Bilal Ahmed, enter `classroom-demo`, browse for the package, and select **Verify and decrypt**. Point out the five checks and matching SHA-256 digests. Use **Save verified file** to recover the sample.
+1. Open **Send**. Use **Browse** to attach [samples/transfer-brief.txt](samples/transfer-brief.txt), or click **Use sample file**. Choose **Muhammad Raffay** as sender and **Bilal Ahmed** as recipient. Enter `classroom-demo`, choose **AES-GCM**, and export the package as `transfer-brief.sfs`.
+2. Open **Receive**. Attach the exported `transfer-brief.sfs`. Select **Bilal Ahmed**, enter `classroom-demo`, and click **Verify and decrypt**. Use **Save verified file** and save it as `recovered-transfer-brief.txt` so you can compare it with the original. Use the same workspace for Send and Receive.
 3. Repeat with **ChaCha20-Poly1305** to show the stream-cipher construction. In **Identities**, show the signing and recipient encryption certificates and their public-key fingerprints.
 4. Open **Audit**, select **Validate chain**, and inspect a block’s previous and current hashes. Select **Simulate tampering** to find the first invalid block in a temporary copy. Select **View saved chain** to restore the persisted view.
 5. In **Cryptography Lab**, show Caesar encryption and decryption, run ECDH key agreement, and calculate a modular inverse. In **Security tests**, try wrong key, altered ciphertext, invalid signature, and certificate identity mismatch. Each result identifies the verification step that blocked the transfer.
 
 Both seeded demo profiles use `classroom-demo`. Register custom profiles under **Identities** with their own passphrases.
+
+### What happens when you attach the file?
+
+**Browse** selects the file and displays its name and size. **Encrypt and export package** reads the selected file and creates a separate `.sfs` package. In **Receive**, **Verify and decrypt** runs five checks before enabling **Save verified file**.
+
+1. Verify the sender's certificate against the local test authority, including the identity, validity and signing purpose.
+2. Use Bilal's private RSA key to recover the file key. His passphrase unlocks the private key stored by the app.
+3. Verify the authenticated-encryption tag and decrypt the package with the recovered key.
+4. Verify the RSA-PSS signature on the file metadata with Raffay's certified public signing key.
+5. Recalculate the recovered file's SHA-256 digest and compare it with the signed digest. On success, record the transfer in **Audit** and enable file saving.
+
+### What to say in the viva
+
+> This is hybrid encryption. AES-GCM encrypts and authenticates the file, and RSA-OAEP protects the small AES key for Bilal. Raffay signs the file metadata with RSA-PSS. Bilal verifies the certificate, authentication tag, signature and file digest before saving the file. The app records the verified transfer in a hash-linked audit chain.
 
 ## How it works
 

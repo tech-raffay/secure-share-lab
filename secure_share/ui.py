@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from . import lab
 from .security import (
-    ALICE, BILAL, CHECKS, CIPHERS, MAX_PACKAGE, ShareError, demo_failure,
+    RAFFAY, BILAL, CHECKS, CIPHERS, MAX_PACKAGE, ShareError, demo_failure,
     digest, fingerprint, read_bounded, receive, seal, verify_certificate,
 )
 from .store import validate_chain
@@ -575,8 +575,10 @@ class Window(QMainWindow):
 
     def refresh_profiles(self):
         self.identities = {profile.id: profile for profile in self.store.identities()}
-        for selector, name in ((self.sender_list, ALICE), (self.recipient_list, BILAL),
-                               (self.receive_profile, BILAL), (self.identity_list, ALICE)):
+        sender = next(profile.name for profile in self.identities.values()
+                      if profile.demo and profile.name != BILAL)
+        for selector, name in ((self.sender_list, sender), (self.recipient_list, BILAL),
+                               (self.receive_profile, BILAL), (self.identity_list, sender)):
             previous = selector.currentData()
             selector.blockSignals(True)
             selector.clear()
@@ -711,7 +713,7 @@ class Window(QMainWindow):
                                  '256-bit symmetric key with HKDF-SHA-256.')
         self.ecc_left = output_line('Sender derived-key fingerprint')
         self.ecc_right = output_line('Receiver derived-key fingerprint')
-        form_field(layout, 'Alice’s derived-key fingerprint', self.ecc_left)
+        form_field(layout, f'{RAFFAY}’s derived-key fingerprint', self.ecc_left)
         form_field(layout, 'Bilal’s derived-key fingerprint', self.ecc_right)
         layout.addWidget(button('Run key agreement', self.run_ecc, 'primary'),
                          alignment=Qt.AlignmentFlag.AlignLeft)
@@ -788,10 +790,11 @@ class Window(QMainWindow):
 
     def run_failure(self):
         profiles = {profile.name: profile for profile in self.identities.values() if profile.demo}
+        sender = next(profile for name, profile in profiles.items() if name != BILAL)
         self.lab_results.set_result()
         try:
             result = demo_failure(self.failure_case.currentText(), read_bounded(SAMPLE),
-                                  profiles[ALICE], profiles[BILAL], self.store.root)
+                                  sender, profiles[BILAL], self.store.root)
         except ERRORS as error:
             notice(self.failure_notice, str(error), 'bad')
             return None

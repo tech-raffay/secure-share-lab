@@ -9,8 +9,8 @@ import sqlite3
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 
-from .security import (ALICE, BILAL, DEMO_PASSWORD, Identity, ShareError, canonical,
-                       certificate_pem, digest, make_authority, make_identity, private_pem,
+from .security import (RAFFAY, BILAL, DEMO_PASSWORD, Identity, ShareError, canonical,
+                       certificate_pem, digest, issue_certificate, make_authority, make_identity, private_pem,
                        utc_now, windows_protect)
 
 
@@ -51,15 +51,36 @@ class Store:
                 signing_key BLOB NOT NULL, wrapping_key BLOB NOT NULL, demo INTEGER NOT NULL)''')
             conn.execute('''CREATE TABLE IF NOT EXISTS audit (
                 block_id INTEGER PRIMARY KEY, transfer TEXT NOT NULL UNIQUE, record TEXT NOT NULL)''')
-            row = conn.execute('SELECT cert FROM authority WHERE id = 1').fetchone()
+            row = conn.execute('SELECT cert, key FROM authority WHERE id = 1').fetchone()
             if row:
                 self.root = x509.load_pem_x509_certificate(row[0])
+                self._rename_demo_sender(conn, row[1])
             else:
                 key, self.root = make_authority()
                 conn.execute('INSERT INTO authority VALUES (1, ?, ?)',
                              (certificate_pem(self.root), windows_protect(private_pem(key))))
-                for name in (ALICE, BILAL):
+                for name in (RAFFAY, BILAL):
                     self._insert_identity(conn, make_identity(self.root, key, name, DEMO_PASSWORD, True))
+
+    def _rename_demo_sender(self, conn, protected_key):
+        row = conn.execute("SELECT id, signing_cert, wrapping_cert FROM identities WHERE demo = 1 AND name = ?",
+                           ('Alice Khan',)).fetchone()
+        if row is None:
+            return
+        identity_id, signing_cert, wrapping_cert = row
+        name = RAFFAY
+        suffix = 1
+        while conn.execute('SELECT 1 FROM identities WHERE name = ?', (name,)).fetchone():
+            name = f'{RAFFAY} (Demo {suffix})'
+            suffix += 1
+        authority_key = serialization.load_pem_private_key(windows_protect(protected_key, decrypt=True), None)
+        certificates = []
+        for original, purpose in ((signing_cert, 'sign'), (wrapping_cert, 'wrap')):
+            public_key = x509.load_pem_x509_certificate(original).public_key()
+            updated = issue_certificate(self.root, authority_key, public_key, identity_id, name, purpose)
+            certificates.append(certificate_pem(updated))
+        conn.execute('UPDATE identities SET name = ?, signing_cert = ?, wrapping_cert = ? WHERE id = ?',
+                     (name, *certificates, identity_id))
 
     @contextmanager
     def connection(self, write=False):

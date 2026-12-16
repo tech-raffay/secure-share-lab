@@ -34,7 +34,7 @@ SKIP = 'Skipped'
 CHECKS = ('Sender certificate', 'Key recovery', 'Authenticated decryption',
           'Digital signature', 'SHA-256 integrity')
 DEMO_PASSWORD = 'classroom-demo'
-ALICE = 'Alice Khan'
+RAFFAY = 'Muhammad Raffay'
 BILAL = 'Bilal Ahmed'
 
 

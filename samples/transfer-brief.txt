@@ -1,7 +1,7 @@
 INFORMATION SECURITY LAB
 Secure File Sharing and Digital Authentication System
 
-From: Alice Khan
+From: Muhammad Raffay
 To: Bilal Ahmed
 
 This sample is used to verify that the decrypted file matches the original
